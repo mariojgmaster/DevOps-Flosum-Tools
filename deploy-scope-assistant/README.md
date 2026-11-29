@@ -1,4 +1,4 @@
-# Deploy Scope Assistant — v0.4.1
+# Deploy Scope Assistant — v0.4.2
 
 Extensão Chrome/Edge Manifest V3 para montar Escopos de Deploy a partir de Peer Reviews Flosum. Interface em português, fiel ao storyboard: navegação em etapas, tema claro Salesforce, revisão, ajustes locais, preview, exportação e confirmação.
 
@@ -14,7 +14,7 @@ O modo **Testar demonstração** usa seis registros fictícios (quatro válidos,
 
 ## Arquitetura
 
-- `manifest.json`: `action.default_popup` abre o popup nativo (780 × 580 px); a aba ativa é capturada na abertura. Não há service worker ou janela separada. Como todo popup nativo, fecha quando perde o foco e o estado temporário é descartado.
+- `manifest.json`: `action.default_popup` abre o popup nativo (760 × 560 px); a aba ativa é capturada na abertura. Não há service worker ou janela separada. Como todo popup nativo, fecha quando perde o foco e o estado temporário é descartado.
 - `src/salesforce.js`: resolve o My Domain correspondente, localiza o cookie `sid` no mesmo cookie store, verifica correspondência de org quando disponível, descobre API version compatível, verifica acesso e executa somente GET de REST API. Não envia credenciais a outro serviço. Verifica alteração de sessão e host a cada requisição.
 - `src/core.js`: SOQL, normalização, parsing de referência, validação, deduplicação, agrupamento, formatação e escaping.
 - `src/app.js`: controlador do fluxo, seleção, revisão, alertas, saída, clipboard e exportação.
@@ -42,11 +42,11 @@ O modo **Testar demonstração** usa seis registros fictícios (quatro válidos,
 
 `python tests/browser_smoke.py` requer Playwright Python e Chromium. Por padrão usa `/usr/bin/chromium`; defina `CHROMIUM` se necessário. Testa a UI em servidor local (não integra a org).
 
-Regressão v0.4.1: 19 testes Node aprovados. Demonstração autocontida em Chromium (780 × 580) validada nas quatro etapas, revisão local, busca e JSON; carregamento nativo instalado não testado neste ambiente.
+Regressão v0.4.2: 19 testes Node aprovados. Demonstração autocontida em Chromium (760 × 560) validada nas quatro etapas e verificação de tamanho inicial; smoke test HTTP bloqueado por política do ambiente; carregamento nativo instalado não testado neste ambiente.
 
 Baseline v0.4.0: pontos pendentes de homologação reportados como aprovados pelo usuário. Esta versão não altera as regras de montagem. A nova tela e a obtenção dos dados adicionais requerem homologação na org.
 
-### Dados de conexão (v0.4.1)
+### Dados de conexão (v0.4.2)
 
 - Organization: `Id`, `Name`, `IsSandbox`, `InstanceName`. Se a consulta enriquecida falhar, mantém a consulta anterior e o ID da sessão.
 - Usuário: `/chatter/users/me` e, se necessário, SOQL em `User` restrito ao ID autenticado (Name, Username, Email).
@@ -63,3 +63,7 @@ Veja `docs/HOMOLOGACAO.md`. Em caso de erro, envie a mensagem exibida (sem cooki
 - Chrome Scripting: https://developer.chrome.com/docs/extensions/reference/api/scripting
 
 Projeto não afiliado ao Salesforce ou Flosum.
+
+## Correção v0.4.2
+
+Dimensões intrínsecas explícitas do popup nativo (760 × 560 px), sem dependência da largura inicial do viewport; conteúdo interno rolável, tabela com largura mínima e navegação preservada. Nenhuma alteração na integração Salesforce ou nas regras de escopo.
