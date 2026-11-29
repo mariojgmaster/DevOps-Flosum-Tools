@@ -1,13 +1,36 @@
 {
   "manifest_version": 3,
   "name": "Deploy Scope Assistant",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Monte escopos de deploy a partir de Peer Reviews Flosum no Salesforce, sem alterar a org.",
   "minimum_chrome_version": "114",
-  "permissions": ["cookies", "scripting", "clipboardWrite"],
-  "host_permissions": ["https://*.my.salesforce.com/*", "https://*.lightning.force.com/*"],
-  "action": {"default_title": "Montar escopo de deploy", "default_icon": {"16":"icons/16.png","32":"icons/32.png","48":"icons/48.png","128":"icons/128.png"}},
-  "background": {"service_worker": "src/background.js", "type": "module"},
-  "icons": {"16":"icons/16.png","32":"icons/32.png","48":"icons/48.png","128":"icons/128.png"},
-  "content_security_policy": {"extension_pages":"script-src 'self'; object-src 'none'; base-uri 'none'"}
+  "permissions": [
+    "cookies",
+    "scripting",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "https://*.my.salesforce.com/*",
+    "https://*.lightning.force.com/*",
+    "https://api.status.salesforce.com/*"
+  ],
+  "action": {
+    "default_title": "Montar escopo de deploy",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    },
+    "default_popup": "index.html"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"
+  }
 }

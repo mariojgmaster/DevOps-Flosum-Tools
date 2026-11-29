@@ -23,10 +23,28 @@ export class Salesforce {
     this.version=`v${v}.0`;
     // An authenticated, object-specific read verifies actual REST access, not just cookie presence.
     await this.query(`SELECT Id FROM ${OBJECT} LIMIT 1`);
-    let identity={orgName:ctx.apiHost, userName:'Usuário autenticado',orgType:ctx.apiHost.includes('.sandbox.')?'Sandbox':'Não confirmado'};
-    try{const a=await this.query('SELECT Name, IsSandbox FROM Organization LIMIT 1');if(a[0]){identity.orgName=a[0].Name;identity.orgType=a[0].IsSandbox?'Sandbox':'Produção';}}catch{}
-    try{const u=await this.get(`${this.base}/chatter/users/me`);identity.userName=u.displayName||u.name||identity.userName;}catch{}
-    return {...identity,host:ctx.apiHost,version:this.version,context:ctx,orgId:org};
+    const identity={orgName:ctx.apiHost,userName:'Usuário autenticado',orgType:ctx.apiHost.includes('.sandbox.')?'Sandbox':'Não confirmado',orgId:org,instanceName:null,releaseVersion:null,userId:null,username:null,email:null};
+    const [orgResult,userResult]=await Promise.allSettled([this.query('SELECT Id, Name, IsSandbox, InstanceName FROM Organization LIMIT 1'),this.get(`${this.base}/chatter/users/me`)]);
+    let organization=orgResult.status==='fulfilled'?orgResult.value[0]:null;
+    if(!organization){try{organization=(await this.query('SELECT Name, IsSandbox FROM Organization LIMIT 1'))[0];}catch{}}
+    if(organization){
+      if(organization.Id && idKey(organization.Id)!==idKey(org))throw Error('A identidade da org não corresponde à sessão.');
+      identity.orgId=organization.Id||org;identity.orgName=organization.Name||identity.orgName;
+      if(typeof organization.IsSandbox==='boolean')identity.orgType=organization.IsSandbox?'Sandbox':'Produção';
+      identity.instanceName=organization.InstanceName||null;
+    }
+    if(userResult.status==='fulfilled'){
+      const u=userResult.value;identity.userName=u.displayName||u.name||identity.userName;
+      identity.userId=/^005[a-zA-Z0-9]{12}(?:[a-zA-Z0-9]{3})?$/.test(u.id||'')?u.id:null;
+      identity.username=u.username||u.userName||null;identity.email=u.email||null;
+      if(identity.userId && (!identity.username||!identity.email)){
+        try{const r=(await this.query(`SELECT Id, Name, Username, Email FROM User WHERE Id = '${identity.userId}' LIMIT 1`))[0];if(r&&idKey(r.Id)===idKey(identity.userId)){identity.userName=r.Name||identity.userName;identity.username=r.Username||identity.username;identity.email=r.Email||identity.email;}}catch{}
+      }
+    }
+    // Public Trust lookup: only the instance name is sent, never the org ID or session.
+    identity.releaseVersion=await instanceRelease(identity.instanceName);
+    await this.assertContext();
+    return {...identity,host:ctx.apiHost,version:this.version,context:ctx};
   }
   get base(){return `/services/data/${this.version}`;}
   async assertContext(){
@@ -76,4 +94,16 @@ export class Salesforce {
       }return out;
     }});return unique((result[0]?.result||[]).filter(i=>ID.test(i)));
   }
+}
+
+// Separate unauthenticated transport; no Salesforce session headers or cookies.
+export async function instanceRelease(instance){
+  if(typeof instance!=='string'||! /^[A-Za-z0-9-]{1,40}$/.test(instance))return null;
+  try{
+    const response=await fetch(`https://api.status.salesforce.com/v1/instances/${encodeURIComponent(instance.toUpperCase())}/status`,{method:'GET',headers:{Accept:'application/json'},credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(5000)});
+    if(!response.ok)return null;
+    const data=await response.json();
+    if(data.key&&String(data.key).toUpperCase()!==instance.toUpperCase())return null;
+    return typeof data.releaseVersion==='string'&&data.releaseVersion.trim()?data.releaseVersion.trim():null;
+  }catch{return null;}
 }
