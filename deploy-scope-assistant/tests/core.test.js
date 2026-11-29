@@ -1,0 +1,17 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {context,parseReference,normalize,validate,scope,format,rich,buildQuery,resultIds} from '../src/core.js';import {demoRecords} from '../src/demo.js';
+const item=(n=0)=>normalize(demoRecords[n]);
+test('resolve production and sandbox hosts',()=>{assert.equal(context('https://abc.lightning.force.com/lightning/o/Flosum__Pull_Request__c/list?filterName=abc').apiHost,'abc.my.salesforce.com');assert.equal(context('https://abc--qa.sandbox.lightning.force.com/').apiHost,'abc--qa.sandbox.my.salesforce.com');});
+test('reject deceptive hosts and http',()=>{for(const u of ['https://evil.lightning.force.com.evil.com/','http://abc.my.salesforce.com/','https://abc.my.salesforce.com:123/','https://x@abc.my.salesforce.com/'])assert.throws(()=>context(u));});
+test('known patterns including underscores after number',()=>{for(const v of ['REL_CAP_SERVICE_900001 - desc','REL_CAP_900002_AGENTE','PRM_900004 - texto','Captação_123456 - teste'])assert.equal(parseReference(v,'').value,v.match(/^[\p{L}_]+\d+/u)[0]);});
+test('generic, fallback, conflict',()=>{assert.ok(parseReference('FIX_CAPTACAO_XYZ_123','').warning);assert.ok(parseReference('foo','').warning);assert.ok(parseReference('PRM_123','456').warning);assert.equal(parseReference('foo','PRM_123').value,'PRM_123');});
+test('valid warning and invalid statuses',()=>{assert.equal(validate(item()).status,'valid');assert.equal(validate(item(4)).status,'warning');assert.equal(validate(item(5)).status,'invalid');});
+test('missing branch cannot be repaired locally',()=>{const i=item();i.branchId=null;assert.equal(validate(i).status,'invalid');});
+test('squad mismatch and fallback',()=>{const i=item();i.prSquad='PRM';assert.equal(validate(i).status,'warning');i.editedSquad=true;assert.equal(validate(i).status,'valid');});
+test('group and count unique branches',()=>{const items=demoRecords.slice(0,4).map(normalize);const duplicate={...items[0],peerReviewId:'a01000000000009'};const g=scope([...items,duplicate]);assert.equal(g.length,2);assert.equal(g.find(x=>x.squad==='RELACIONAMENTO').items.length,3);assert.match(format(g),/RELACIONAMENTO \(03\)/);assert.match(format(g),/PRM \(01\)/);});
+test('reject conflicting duplicate',()=>{const i=item();assert.throws(()=>scope([i,{...i,description:'diff'}]));});
+test('block invalid records',()=>assert.throws(()=>scope([item(5)])));
+test('all output formats and HTML escaping',()=>{const g=scope([{...item(),description:'<script> & "x"'}]);assert.match(rich(g),/&lt;script&gt;/);assert.match(format(g,'markdown'),/\*\*B-2429\*\*/);assert.equal(JSON.parse(format(g,'json')).totalBranches,1);assert.match(format(g,'csv'),/Squad;Branch/);assert.match(format(g,'change'),/ESCOPO DA CHANGE/);assert.match(format(g,'release'),/RELEASE NOTES/);});
+test('CSV formula injection protection',()=>assert.match(format(scope([{...item(),description:'=1+1'}]),'csv'),/"'=1\+1"/));
+test('SOQL contains no aliases and validates IDs',()=>{assert.match(buildQuery([item().peerReviewId]),/WHERE Id IN/);assert.throws(()=>buildQuery(["' OR Id != null"]));assert.throws(()=>buildQuery([]));});
+test('read list view result IDs and fail closed',()=>{const id=item().peerReviewId;assert.deepEqual(resultIds({records:[{id},{columns:[{fieldNameOrPath:'Id',value:id}]}]}),[id,id]);assert.throws(()=>resultIds({records:[{id:'foo'}]}));});
