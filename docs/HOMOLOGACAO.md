@@ -15,3 +15,17 @@ A versão v0.4.0 foi homologada pelo usuário. Alterações de popup e dados adi
 ## Baseline estável — v0.4.2
 
 Homologada pelo usuário nesta conversa, em 29/11/2026, após a correção do popup nativo. As próximas versões devem preservar esse fluxo e as regras de escopo.
+
+## Gate adicional — v0.5.0
+
+| ID | Cenário | Resultado esperado |
+|---|---|---|
+| H18 | Indicadores | Contagens de PRs, branches únicas, squads e aprovação corretas; seleção atualiza resumo. |
+| H19 | Dados operacionais | Comparar responsável, aprovador, vendor e status com PR/Branch real; indisponíveis identificados sem inventar. |
+| H20 | Filtros e pesquisa | Combináveis; filtros não descartam seleção anterior. |
+| H21 | Alertas | PR pendente, divergência e falha explícita sinalizadas; sem aprovação automática. |
+| H22 | Links | Branch e PR abrem na org correta em aba inativa; popup preservado. |
+| H23 | Falha de campo opcional | Escopo essencial continua disponível com aviso; mudança de sessão bloqueia. |
+| H24 | Regressão | Saída nos seis formatos igual à v0.4.2 para a mesma seleção. |
+
+Resultado local: 29/29 testes Node; demonstração visual aprovada; teste HTTP bloqueado pelo ambiente. Homologação real da v0.5.0 pendente.

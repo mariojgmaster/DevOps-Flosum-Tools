@@ -1,4 +1,4 @@
-# Deploy Scope Assistant — v0.4.2
+# Deploy Scope Assistant — v0.5.0
 
 Extensão Chrome/Edge Manifest V3 para montar Escopos de Deploy a partir de Peer Reviews Flosum. Interface em português, fiel ao storyboard: navegação em etapas, tema claro Salesforce, revisão, ajustes locais, preview, exportação e confirmação.
 
@@ -67,3 +67,14 @@ Projeto não afiliado ao Salesforce ou Flosum.
 ## Correção v0.4.2
 
 Dimensões intrínsecas explícitas do popup nativo (760 × 560 px), sem dependência da largura inicial do viewport; conteúdo interno rolável, tabela com largura mínima e navegação preservada. Nenhuma alteração na integração Salesforce ou nas regras de escopo.
+
+## v0.5.0 — Deploy Scope Intelligence
+
+- Indicadores de branches únicas, Peer Reviews, squads, PRs aprovadas e PRs com alertas; resumo atualizado conforme a seleção.
+- Filtros adicionais por squad, vendor, responsável e status do deploy; pesquisa inclui os campos operacionais. Os filtros não removem seleções anteriores.
+- `src/intelligence.js` enriquece os registros via SOQL em lotes de até 100 IDs, separadamente da consulta essencial. Campos opcionais incompatíveis ou indisponíveis são isolados; dados faltantes aparecem como não disponíveis. Falha de sessão continua bloqueando o fluxo.
+- Responsável, aprovador, vendor e status de commit/deploy/merge são exibidos quando acessíveis. Prioridade para os relacionamentos da Branch; fallback textual da PR quando disponível; IDs de lookup sem nome não são exibidos como nomes. Os campos foram identificados na investigação anterior e ainda precisam de homologação na org.
+- Links de Branch e Peer Review abrem em abas inativas, no host Salesforce de origem, para não fechar o popup.
+- Alertas consultivos: PR não aprovada, inconsistências já conhecidas e estados explícitos de falha em commit/deploy/merge. Não significam autorização ou bloqueio oficial de deploy. Não mudam a seleção automática nem o formato de saída.
+- Baseline v0.4.2 homologada pelo usuário. 29 testes Node aprovados na v0.5.0; fluxo visual em Chromium com HTML autocontido aprovado (conexão, fonte, revisão, filtros, alertas, detalhes, edição, escopo, JSON e dimensão intrínseca). O smoke test HTTP foi bloqueado pela política do ambiente; integração real e abertura de links na extensão instalada exigem homologação.
+- Roadmap: `docs/ROADMAP.md`.
