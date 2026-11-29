@@ -11,3 +11,7 @@ Execute somente em org autorizada, com usuário DevOps.
 - Validar popup nativo no Chrome/Edge corporativo: todas as etapas, diálogos, botões e rolagem, inclusive com diferentes escalas do Windows.
 
 A versão v0.4.0 foi homologada pelo usuário. Alterações de popup e dados adicionais requerem homologação. A v0.4.2 passou 19 testes Node e teste visual em demonstração, não no popup instalado.
+
+## Baseline estável — v0.4.2
+
+Homologada pelo usuário nesta conversa, em 29/11/2026, após a correção do popup nativo. As próximas versões devem preservar esse fluxo e as regras de escopo.
