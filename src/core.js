@@ -17,12 +17,12 @@ export function buildQuery(ids){
 }
 export function parseReference(name, external){
   name=clean(name); external=clean(external);
-  const re=/(?:^|[^\p{L}\p{N}_])((?:REL_CAP_SERVICE|REL_CAP|PRM|CPQ|CAPTA[ÇC][ÃA]O|DIGITAL|SUSTENTA[ÇC][ÃA]O)_\d+)(?!\d)/iu;
+  const re=/(?:^|[^\p{L}\p{N}_])((?:REL_CAP_SERVICE|REL_BOT_AGENT|REL_SER|REL_CAP|PRM|CPQ|CAPTA[ÇC][ÃA]O|DIGITAL|SUSTENTA[ÇC][ÃA]O)(?:_|\s*-\s*)\d+)(?!\d)/iu;
   const found=name.match(re)?.[1];
   const ext=external.match(re)?.[1];
   if(found){
     const a=found.match(/\d+$/)?.[0], b=external.match(/^(?:\d+)$|(?:_\d+)$/)?.[0]?.replace(/^_/,'');
-    return {value:found, source:'Nome da branch', warning:(ext && ext.toUpperCase()!==found.toUpperCase()) || (b && a!==b) ? 'Referência diverge do External Work ID. Confira.' : ''};
+    return {value:found, source:'Nome da branch', warning:(ext && ext.replace(/\s*-\s*/g,'_').toUpperCase()!==found.replace(/\s*-\s*/g,'_').toUpperCase()) || (b && a!==b) ? 'Referência diverge do External Work ID. Confira.' : ''};
   }
   if(ext) return {value:ext,source:'External Work ID',warning:''};
   const generic=name.match(/(?:^|[^\p{L}\p{N}_])([\p{L}][\p{L}\p{N}]*(?:_[\p{L}][\p{L}\p{N}]*)*_\d+)(?!\d)/u)?.[1];

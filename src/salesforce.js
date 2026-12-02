@@ -66,23 +66,45 @@ export class Salesforce {
     if(data===null)throw Error('Resposta Salesforce inválida.');return data;
   }
   async query(soql){
-    let path=`${this.base}/query/?q=${encodeURIComponent(soql)}`,out=[],pages=0;
-    while(path){if(++pages>100)throw Error('Limite de segurança de paginação atingido.');const d=await this.get(path);if(!Array.isArray(d.records))throw Error('Resposta SOQL inválida.');out.push(...d.records);if(d.done===false&&!d.nextRecordsUrl)throw Error('Consulta incompleta.');path=d.nextRecordsUrl||null;}
+    let path=`${this.base}/query/?q=${encodeURIComponent(soql)}`,out=[],pages=0,total;const visited=new Set();
+    while(path){
+      if(++pages>100||visited.has(path))throw Error('Limite de segurança ou repetição na paginação SOQL.');visited.add(path);
+      const d=await this.get(path);if(!Array.isArray(d.records))throw Error('Resposta SOQL inválida.');
+      if(Number.isInteger(d.totalSize)&&d.totalSize>=0){if(total!==undefined&&total!==d.totalSize)throw Error('Contagem SOQL inconsistente.');total=d.totalSize;}
+      out.push(...d.records);if((d.done===false&&!d.nextRecordsUrl)||(d.done===true&&d.nextRecordsUrl)||(total!==undefined&&out.length>total))throw Error('Consulta incompleta ou inconsistente.');
+      path=d.nextRecordsUrl||null;
+    }
+    if(total!==undefined&&out.length!==total)throw Error('Consulta incompleta: quantidade retornada difere da informada pela API.');
     return out;
   }
   async views(){const d=await this.get(`${this.base}/sobjects/${OBJECT}/listviews`);if(!Array.isArray(d.listviews))throw Error('Não foi possível listar as List Views.');return d.listviews.filter(v=>VIEW_ID.test(v.id)).map(v=>({id:v.id,label:v.label,developerName:v.developerName}));}
   async listIds(id){
     if(!VIEW_ID.test(id))throw Error('Selecione uma List View válida.');
     const base=`${this.base}/sobjects/${OBJECT}/listviews/${id}/results`;
-    let ids=[],offset=0;
-    while(true){const d=await this.get(`${base}?limit=200&offset=${offset}`);const batch=resultIds(d);if(!batch.length){if(d.done===false || Number(d.totalSize)>ids.length)throw Error('A List View retornou uma página incompleta.');break;}
-      if(batch.some(i=>ids.some(j=>idKey(i)===idKey(j))))throw Error('A List View mudou ou repetiu registros durante a paginação. Tente novamente.');
-      ids.push(...batch);offset+=batch.length;
-      if(d.done===true || (Number.isInteger(d.totalSize)&&ids.length>=d.totalSize) || (d.done!==false && batch.length<200))break;
-      if(offset>=2000)throw Error('List View acima do limite seguro de 2.000 registros. Refine os filtros antes de gerar o escopo.');
-    }return unique(ids);
+    const ids=[],seen=new Set();let offset=0,total;
+    while(true){const d=await this.get(base+'?limit=200&offset='+offset);const batch=resultIds(d);
+      if(Number.isInteger(d.totalSize)&&d.totalSize>=0){if(total!==undefined&&total!==d.totalSize)throw Error('A List View mudou durante a paginação. Recarregue.');total=d.totalSize;}
+      if(total>2000)throw Error('List View acima do limite seguro de 2.000 registros. Refine os filtros antes de gerar o escopo.');
+      for(const id of batch){const key=idKey(id);if(seen.has(key))throw Error('A List View mudou ou repetiu registros durante a paginação. Tente novamente.');seen.add(key);ids.push(id);}
+      offset=ids.length;
+      if(offset>2000)throw Error('List View acima do limite seguro de 2.000 registros.');
+      if(total!==undefined&&offset>total)throw Error('A List View retornou uma contagem inconsistente. Recarregue.');
+      const complete=d.done===true||(total!==undefined&&offset===total&&d.done!==false)||(d.done!==false&&total===undefined&&batch.length<200);
+      if(complete){if(total!==undefined&&offset!==total)throw Error('A List View retornou uma página incompleta. Recarregue.');break;}
+      if(!batch.length)throw Error('A List View retornou uma página incompleta.');
+      if(offset>=2000)throw Error('List View acima do limite seguro de 2.000 registros ou incompleta. Refine os filtros.');
+    }return ids;
   }
-  async enrich(ids,onProgress=()=>{}){const out=[];for(let i=0;i<ids.length;i+=100){out.push(...await this.query(buildQuery(ids.slice(i,i+100))));onProgress(Math.min(i+100,ids.length),ids.length);}const seen=new Map(out.map(r=>[idKey(r.Id),r]));return {records:ids.map(i=>seen.get(idKey(i))).filter(Boolean),missing:ids.filter(i=>!seen.has(idKey(i)))};}
+  async enrich(ids,onProgress=()=>{}){
+    const seen=new Map(),wanted=new Set(ids.map(idKey));
+    if(wanted.size!==ids.length)throw Error('IDs de Peer Review duplicados na fonte.');
+    for(let i=0;i<ids.length;i+=100){
+      const batch=ids.slice(i,i+100),batchKeys=new Set(batch.map(idKey));
+      for(const r of await this.query(buildQuery(batch))){const key=idKey(r.Id);if(!batchKeys.has(key)||seen.has(key))throw Error('Resposta SOQL contém Peer Reviews inesperadas ou duplicadas. Recarregue.');seen.set(key,r);}
+      onProgress(Math.min(i+100,ids.length),ids.length);
+    }
+    return {records:ids.map(i=>seen.get(idKey(i))).filter(Boolean),missing:ids.filter(i=>!seen.has(idKey(i)))};
+  }
   async nativeSelection(){
     const tab=await chrome.tabs.get(this.#tabId);const ctx=context(tab.url);
     if(!ctx.isPeerView||ctx.origin!==this.#origin)return [];

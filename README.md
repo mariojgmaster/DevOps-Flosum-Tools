@@ -1,4 +1,4 @@
-# Deploy Scope Assistant — v0.5.0
+# Deploy Scope Assistant — v0.5.1
 
 Extensão Chrome/Edge Manifest V3 para montar Escopos de Deploy a partir de Peer Reviews Flosum. Interface em português, fiel ao storyboard: navegação em etapas, tema claro Salesforce, revisão, ajustes locais, preview, exportação e confirmação.
 
@@ -78,3 +78,11 @@ Dimensões intrínsecas explícitas do popup nativo (760 × 560 px), sem depend�
 - Alertas consultivos: PR não aprovada, inconsistências já conhecidas e estados explícitos de falha em commit/deploy/merge. Não significam autorização ou bloqueio oficial de deploy. Não mudam a seleção automática nem o formato de saída.
 - Baseline v0.4.2 homologada pelo usuário. 29 testes Node aprovados na v0.5.0; fluxo visual em Chromium com HTML autocontido aprovado (conexão, fonte, revisão, filtros, alertas, detalhes, edição, escopo, JSON e dimensão intrínseca). O smoke test HTTP foi bloqueado pela política do ambiente; integração real e abertura de links na extensão instalada exigem homologação.
 - Roadmap: `docs/ROADMAP.md`.
+
+## v0.5.1 — Escopo de Implantação e consistência
+
+- Novo formato inicial **Escopo de Implantação**: título, data e horário informados manualmente (Brasília), ambiente derivado das PRs, ferramenta FLOSUM e total de PRs distintas; squads em ordem alfabética com contagem de branches únicas. UAT é apresentado como UAT3 conforme o fluxo deste projeto. Os outros seis formatos continuam disponíveis.
+- Data e horário não são inferidos; copiar/exportar este modelo requer valores válidos e um único ambiente informado. O preview, o clipboard HTML/texto e a exportação HTML usam o mesmo modelo. Em seleções com várias PRs por branch, a contagem geral de PRs pode diferir da soma de branches.
+- Reconhece `REL_BOT_AGENT`, `REL_SER` e separador hífen em referências conhecidas.
+- Rejeita páginas com IDs repetidos, totais inconsistentes, resultados inesperados e truncamento declarado. Estados explícitos de falha em commit/deploy/merge exigem confirmação consultiva antes de gerar.
+- Validação local: 43 testes Node aprovados, incluindo 21 PRs sintéticas em cinco squads; smoke test offline da interface, sete formatos, exportação HTML e payload de clipboard simulado aprovado. `python tests/browser_offline.py` reproduz o teste usando Playwright e Chromium. O navegador instalado, a org real e a colagem no Teams ainda precisam de homologação; HTTP local foi bloqueado pelo ambiente.

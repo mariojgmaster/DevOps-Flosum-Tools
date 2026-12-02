@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Deploy Scope Assistant",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Monte escopos de deploy a partir de Peer Reviews Flosum no Salesforce, sem alterar a org.",
   "minimum_chrome_version": "114",
   "permissions": [

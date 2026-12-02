@@ -29,3 +29,16 @@ Homologada pelo usuário nesta conversa, em 29/11/2026, após a correção do po
 | H24 | Regressão | Saída nos seis formatos igual à v0.4.2 para a mesma seleção. |
 
 Resultado local: 29/29 testes Node; demonstração visual aprovada; teste HTTP bloqueado pelo ambiente. Homologação real da v0.5.0 pendente.
+
+## Gate adicional — v0.5.1
+
+| ID | Cenário | Resultado esperado |
+|---|---|---|
+| H25 | Escopo de Implantação | Cabeçalho, negritos, contagens, squads e bullets no padrão solicitado. |
+| H26 | Janela | Data e hora são informadas pelo usuário; entradas inválidas impedem copiar/exportar o novo formato. |
+| H27 | Ambiente | Seleção com ambientes mistos ou ausentes não gera comunicado de ambiente único. |
+| H28 | Contagens | Total de PRs distintas no cabeçalho e branches únicas por squad; duplicidades e inconsistências sinalizadas. |
+| H29 | Integridade | Paginação incompleta ou registros duplicados/inesperados bloqueiam geração. |
+| H30 | Regressão | Seis formatos antigos disponíveis; clipboard rico e exportação HTML do novo formato; filtros preservam seleção. |
+
+Validação local: 43/43 testes Node, smoke offline aprovado com clipboard simulado; pendente homologação na org real e popup instalado.
